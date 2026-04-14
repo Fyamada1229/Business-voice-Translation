@@ -45,9 +45,55 @@ adb shell am start -n com.mukuil.voicerecognition/.MainActivity
 5. 「停止」で認識を止められることを確認
 6. エラー発生時にアプリが落ちず、エラーメッセージが表示されることを確認
 
+## エラーログ取得手順
+
+音声認識の詳細ログはアプリ内ファイルに保存されます。
+
+- ログファイル: `/data/user/0/com.mukuil.voicerecognition/files/logs/speech_recognition.log`
+- UI 上の「エラーログファイル」欄にも保存先と取得コマンドを表示
+
+PC へ取り出すコマンド:
+
+```bash
+adb shell run-as com.mukuil.voicerecognition cat files/logs/speech_recognition.log > speech_recognition.log
+```
+
+ローテーションされた前回ログ(存在する場合):
+
+```bash
+adb shell run-as com.mukuil.voicerecognition cat files/logs/speech_recognition.previous.log > speech_recognition.previous.log
+```
+
+## エラーコード分析の目安
+
+- `code=1` (`ERROR_NETWORK_TIMEOUT`): ネットワーク遅延
+- `code=2` (`ERROR_NETWORK`): ネットワークエラー
+- `code=3` (`ERROR_AUDIO`): マイク入力系エラー
+- `code=5` (`ERROR_CLIENT`): クライアント側処理エラー
+- `code=6` (`ERROR_SPEECH_TIMEOUT`): 発話開始できずタイムアウト
+- `code=7` (`ERROR_NO_MATCH`): 認識候補なし
+- `code=8` (`ERROR_RECOGNIZER_BUSY`): 認識エンジン使用中
+- `code=9` (`ERROR_INSUFFICIENT_PERMISSIONS`): マイク権限不足
+- `code=10` 以降: 端末実装依存の拡張エラー
+
+アプリ独自コード:
+
+- `code=-2`: マイク権限なし
+- `code=-3`: startListening 失敗
+- `code=-4`: 認識エンジン初期化失敗
+- `code=-5`: stopListening 失敗
+- `code=-6`: cancel 失敗
+- `code=-7`: recognizer destroy 失敗
+- `code=-8`: start 後にコールバックが返らず watchdog タイムアウト
+- `code=-9`: 端末に Android 標準 RecognitionService が見つからない
+- `code=-10`: Vuzix SDK の起動呼び出しに失敗
+- `code=-11`: Vuzix SDK は起動したが認識結果文字列が返らなかった
+- `code=-12`: Vuzix SDK が一定時間内に結果を返さなかった
+
 ## 既知の制約
 
 - `SpeechRecognizer` 実装は端末内の認識サービス依存です
+- Vuzix M400 のように Android 標準 `RecognitionService` が無い端末では、`VuzixSpeechClient` を反射で呼ぶフォールバック経路を使用します
 - 多くの端末でネットワーク経由の認識が使われるため、`INTERNET` 権限を付与しています
 - 完全オフライン保証は今回の MVP 範囲外です
 - 音声認識の品質は端末・OS・Google 音声サービス状態に依存します

@@ -4,27 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mukuil.voicerecognition.R
 import com.mukuil.voicerecognition.model.UiMode
 import com.mukuil.voicerecognition.model.UiState
@@ -33,10 +26,17 @@ import com.mukuil.voicerecognition.model.UiState
 fun MainScreen(
     uiState: UiState,
     onStartClick: () -> Unit,
-    onStopClick: () -> Unit,
-    onCancelClick: () -> Unit
+    onStopClick: () -> Unit
 ) {
-    val scrollState = rememberScrollState()
+    val isPreparing = uiState.mode == UiMode.PreparingEngine || uiState.mode == UiMode.PreparingTranslation
+    val canStart = uiState.mode != UiMode.Listening && !isPreparing
+    val canStop = uiState.mode == UiMode.Listening || isPreparing
+
+    val recognizedText = when {
+        uiState.partialResult.isNotBlank() -> uiState.partialResult
+        uiState.finalResult.isNotBlank() -> uiState.finalResult
+        else -> stringResource(R.string.recognition_text_placeholder)
+    }
 
     Scaffold(
         modifier = Modifier
@@ -47,134 +47,66 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Text(
-                text = "Mukuil Voice Recognition",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = "日本語音声入力 MVP",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
                     onClick = onStartClick,
-                    enabled = uiState.mode != UiMode.Listening,
+                    enabled = canStart,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = stringResource(R.string.start_recognition), fontSize = 18.sp)
+                    Text(text = stringResource(R.string.start_recognition))
                 }
 
-                OutlinedButton(
+                Button(
                     onClick = onStopClick,
-                    enabled = uiState.mode == UiMode.Listening,
+                    enabled = canStop,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = stringResource(R.string.stop_recognition), fontSize = 18.sp)
-                }
-
-                OutlinedButton(
-                    onClick = onCancelClick,
-                    enabled = uiState.mode == UiMode.Listening,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(text = stringResource(R.string.cancel_recognition), fontSize = 18.sp)
+                    Text(text = stringResource(R.string.stop_recognition))
                 }
             }
 
-            StatusCard(mode = uiState.mode)
-            SectionCard(title = "partial") {
-                Text(text = uiState.partialResult.ifBlank { "(未取得)" }, fontSize = 18.sp)
-            }
-            SectionCard(title = "final") {
-                Text(text = uiState.finalResult.ifBlank { "(未取得)" }, fontSize = 20.sp)
-            }
-            SectionCard(title = "エラーメッセージ") {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            uiState.preparingMessage?.let { message ->
                 Text(
-                    text = uiState.errorMessage ?: "(なし)",
-                    fontSize = 16.sp,
-                    color = if (uiState.errorMessage == null) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    }
-                )
-            }
-            SectionCard(title = "最終結果履歴 (最新5件)") {
-                if (uiState.history.isEmpty()) {
-                    Text(text = "(履歴なし)", fontSize = 16.sp)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        uiState.history.forEachIndexed { index, item ->
-                            Text(text = "${index + 1}. $item", fontSize = 16.sp)
-                        }
-                    }
-                }
-            }
-
-            if (!uiState.hasAudioPermission) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
-                    shape = RoundedCornerShape(12.dp),
+                    text = message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.grant_microphone_permission_for_recognition),
-                        modifier = Modifier.padding(14.dp),
-                        fontSize = 16.sp,
-                        color = Color(0xFF8A4B08)
-                    )
-                }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
-        }
-    }
-}
 
-@Composable
-private fun StatusCard(mode: UiMode) {
-    val (text, color) = when (mode) {
-        UiMode.Idle -> "Idle" to Color(0xFF616161)
-        UiMode.Listening -> "Listening" to Color(0xFF00695C)
-        UiMode.Result -> "Result" to Color(0xFF1B5E20)
-        UiMode.Error -> "Error" to Color(0xFFB71C1C)
-    }
+            uiState.errorMessage?.let { error ->
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f))
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = "現在状態", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(text = text, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
-        }
-    }
-}
+            Text(
+                text = stringResource(R.string.recognition_text_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-@Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 80.dp),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            content()
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = recognizedText,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

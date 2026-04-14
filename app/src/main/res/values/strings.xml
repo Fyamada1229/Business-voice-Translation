@@ -1,7 +1,11 @@
 <resources>
-    <string name="app_name">Mukuil Voice Recognition</string>
+    <string name="app_name">Voice Recognition</string>
     <string name="start_recognition">音声認識開始</string>
     <string name="stop_recognition">停止</string>
     <string name="cancel_recognition">キャンセル</string>
     <string name="grant_microphone_permission_for_recognition">音声認識開始時にマイク権限を許可してください</string>
+    <string name="error_log_file">エラーログファイル</string>
+    <string name="error_log_file_not_ready">(ログファイル未生成)</string>
+    <string name="recognition_text_title">日本語の認識テキスト</string>
+    <string name="recognition_text_placeholder">ここに音声認識した文字が表示されます</string>
 </resources>

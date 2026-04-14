@@ -59,7 +59,7 @@ class SpeechRecognitionController(
 
     override fun onError(code: Int, message: String) {
         Log.e(TAG, "error($code): $message")
-        _events.tryEmit(SpeechRecognitionEvent.Error(message))
+        _events.tryEmit(SpeechRecognitionEvent.Error(code = code, message = message))
     }
 
     companion object {

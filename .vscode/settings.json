@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^\\./gradlew clean installDebug$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

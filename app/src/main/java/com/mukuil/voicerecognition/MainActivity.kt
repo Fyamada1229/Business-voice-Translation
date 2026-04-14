@@ -62,8 +62,7 @@ class MainActivity : ComponentActivity() {
                             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
                     },
-                    onStopClick = viewModel::stopRecognition,
-                    onCancelClick = viewModel::cancelRecognition
+                    onStopClick = viewModel::stopRecognition
                 )
             }
         }

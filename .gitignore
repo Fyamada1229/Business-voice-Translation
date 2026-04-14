@@ -7,3 +7,6 @@
 /captures
 .externalNativeBuild
 .cxx
+
+SpeechRecognitionService.apk
+app/build/
